@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Wasserfall">
+  <defs>
+    <linearGradient id="wf-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1733"/>
+      <stop offset=".6" stop-color="#112752"/>
+      <stop offset="1" stop-color="#173463"/>
+    </linearGradient>
+    <radialGradient id="wf-sky" cx=".76" cy=".18" r=".5">
+      <stop offset="0" stop-color="#ffe3a3" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffe3a3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wf-glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#9be3d0" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#9be3d0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wf-falls" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6f5ff"/>
+      <stop offset=".45" stop-color="#a9d8ff"/>
+      <stop offset="1" stop-color="#9be3d0"/>
+    </linearGradient>
+    <linearGradient id="wf-rockL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#27447c"/>
+      <stop offset="1" stop-color="#13254b"/>
+    </linearGradient>
+    <linearGradient id="wf-rockR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f386c"/>
+      <stop offset="1" stop-color="#101f42"/>
+    </linearGradient>
+    <linearGradient id="wf-pool" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f4a80"/>
+      <stop offset="1" stop-color="#112a57"/>
+    </linearGradient>
+    <linearGradient id="wf-moon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4d2"/>
+      <stop offset="1" stop-color="#ffd489"/>
+    </linearGradient>
+    <mask id="wf-moonCut">
+      <rect width="512" height="512" fill="#000"/>
+      <circle cx="392" cy="100" r="38" fill="#fff"/>
+      <circle cx="408" cy="88" r="32" fill="#000"/>
+    </mask>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#wf-bg)"/>
+  <rect width="512" height="512" fill="url(#wf-sky)"/>
+
+  <!-- stars -->
+  <g fill="#e8efff">
+    <circle cx="84" cy="72" r="3.5" opacity=".75"/>
+    <circle cx="164" cy="116" r="2.5" opacity=".55"/>
+    <circle cx="300" cy="62" r="3" opacity=".7"/>
+    <circle cx="456" cy="156" r="2.5" opacity=".55"/>
+    <circle cx="60" cy="154" r="2.2" opacity=".5"/>
+    <path d="M232 96 l3.2 8 8 3.2 -8 3.2 -3.2 8 -3.2 -8 -8 -3.2 8 -3.2z" opacity=".8"/>
+  </g>
+
+  <!-- moon -->
+  <circle cx="392" cy="100" r="38" fill="url(#wf-moon)" mask="url(#wf-moonCut)"/>
+
+  <!-- distant ridge -->
+  <path d="M0 252 C 70 204, 150 206, 224 238 C 304 214, 388 220, 512 264 L 512 512 L 0 512 Z" fill="#0f2249"/>
+
+  <!-- waterfall glow -->
+  <ellipse cx="256" cy="404" rx="150" ry="104" fill="url(#wf-glow)"/>
+
+  <!-- waterfall back sheet -->
+  <path d="M222 186 C 212 250, 232 328, 218 420 L 294 420 C 280 330, 300 250, 290 186 Z" fill="url(#wf-falls)" opacity=".9"/>
+  <!-- waterfall streaks -->
+  <g fill="none" stroke="#f4faff" stroke-linecap="round">
+    <path d="M238 198 C 230 262, 244 336, 234 408" stroke-width="6" opacity=".6"/>
+    <path d="M256 204 C 250 276, 262 346, 256 412" stroke-width="7" opacity=".55"/>
+    <path d="M274 198 C 282 262, 268 336, 278 406" stroke-width="6" opacity=".55"/>
+    <path d="M228 214 C 222 268, 232 330, 226 392" stroke-width="3.5" opacity=".45"/>
+    <path d="M284 214 C 290 270, 280 334, 288 394" stroke-width="3.5" opacity=".45"/>
+  </g>
+
+  <!-- left cliff -->
+  <path d="M-10 190 C 44 164, 118 160, 176 178 C 204 186, 218 204, 222 236 C 228 292, 212 352, 222 436 L -10 436 Z" fill="url(#wf-rockL)"/>
+  <path d="M18 198 C 72 178, 132 178, 182 198" fill="none" stroke="#3d62a0" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+  <path d="M60 262 C 86 250, 118 250, 142 264" fill="none" stroke="#35578f" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+  <path d="M44 330 C 66 320, 90 320, 108 330" fill="none" stroke="#35578f" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+
+  <!-- right cliff -->
+  <path d="M522 186 C 472 160, 398 160, 340 180 C 310 190, 298 210, 292 242 C 284 300, 302 360, 288 436 L 522 436 Z" fill="url(#wf-rockR)"/>
+  <path d="M492 196 C 440 178, 384 180, 336 198" fill="none" stroke="#35578f" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+  <path d="M452 262 C 426 250, 398 252, 376 266" fill="none" stroke="#2c4b82" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+  <path d="M468 330 C 446 320, 424 320, 404 330" fill="none" stroke="#2c4b82" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+
+  <!-- pool -->
+  <ellipse cx="256" cy="458" rx="280" ry="92" fill="url(#wf-pool)"/>
+  <ellipse cx="256" cy="440" rx="168" ry="34" fill="#9be3d0" opacity=".14"/>
+
+  <!-- ripples -->
+  <g fill="none" stroke="#9be3d0" stroke-linecap="round">
+    <ellipse cx="256" cy="436" rx="72" ry="13" stroke-width="4" opacity=".62"/>
+    <ellipse cx="256" cy="442" rx="120" ry="22" stroke-width="4" opacity=".42"/>
+    <ellipse cx="256" cy="448" rx="172" ry="32" stroke-width="4" opacity=".26"/>
+  </g>
+
+  <!-- foam at base -->
+  <g fill="#e9fcf6">
+    <circle cx="222" cy="414" r="10" opacity=".88"/>
+    <circle cx="244" cy="404" r="14" opacity=".92"/>
+    <circle cx="270" cy="406" r="13" opacity=".92"/>
+    <circle cx="292" cy="415" r="10" opacity=".85"/>
+    <circle cx="256" cy="418" r="12" opacity=".9"/>
+    <circle cx="206" cy="424" r="6" opacity=".7"/>
+    <circle cx="308" cy="424" r="6" opacity=".7"/>
+  </g>
+
+  <!-- foreground rocks -->
+  <path d="M0 474 C 40 450, 92 456, 126 486 C 142 500, 152 512, 154 512 L 0 512 Z" fill="#0d1c3c"/>
+  <path d="M512 474 C 472 450, 420 456, 386 486 C 370 500, 360 512, 358 512 L 512 512 Z" fill="#0c1a38"/>
+</svg>

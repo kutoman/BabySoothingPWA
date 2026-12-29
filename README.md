@@ -1,0 +1,118 @@
+# Shush – Beruhigende Klänge
+
+Eine kleine, installierbare PWA fürs Handy (Android zuerst, iOS & Desktop laufen mit): großer Klang-Karten, ein Fingertipp startet die Endlos-Schleife, dazu Sleep-Timer mit sanftem Ausblenden, Loop-Schalter, Lautstärke und echte Offline-Wiedergabe.
+
+Reines Vanilla-HTML/CSS/JS – **kein Build, keine Abhängigkeiten, kein Framework**. Lässt sich direkt über GitHub Pages als statische Seite ausliefern.
+
+## Funktionen
+
+- **Klang-Karten** mit Illustration, Titel und großem Play/Pause-Zustand; aktive Karte = Pause/Weiter, andere Karte antippen = wechseln.
+- **Loop-Schalter** (Standard: an). Aus = Titel läuft einmal und stoppt dann.
+- **Sleep-Timer**: Aus → 15 → 30 → 60 Minuten. In der letzten Minute blendet die Lautstärke sanft aus, dann stoppt die Wiedergabe. Der Countdown pausiert mit der Wiedergabe, überlebt Titelwechsel und springt bei manuellem Stopp auf „Aus“.
+- **Lautstärke** mit Regler und Stummschalter.
+- **Bildschirm wach halten** während der Wiedergabe (Wake Lock API, wo verfügbar).
+- **Sperrbildschirm-Steuerung** über die Media Session API (Titel, Play/Pause/Stopp).
+- **Offline**: Die App-Shell wird vorab gespeichert; jede MP3 landet beim ersten Abspielen **vollständig** im Cache Storage. Zusätzlich gibt es „Alle offline laden“. Dauerhafter Speicher wird per `navigator.storage.persist()` angefordert, Speicherstatus und Größe stehen unter den Karten.
+- **Installierbar** (Manifest + Icons); auf Android/Desktop-Chromium erscheint ein „Installieren“-Knopf, sobald der Browser es anbietet.
+- **Zuletzt gewählter Titel, Lautstärke, Loop und Timer** werden im `localStorage` gemerkt – beim Wiederöffnen startet nichts automatisch.
+
+## Projektstruktur
+
+```
+.
+├── index.html              App-Gerüst (deutsch)
+├── styles.css              Dunkles Nachthema, responsive
+├── app.js                  gesamte Logik (Wiedergabe, Timer, Cache, UI)
+├── sw.js                   Service Worker (Shell-, Audio-, Bild-, Daten-Cache)
+├── manifest.webmanifest    PWA-Manifest (Name „Shush“, Icons, Farben)
+├── tracks.json             Liste der Klänge – hier trägst du neue Titel ein
+├── icons/                  App-Icons (SVG-Quelle + PNGs 192/512/maskable/Apple)
+├── assets/tracks/          MP3-Dateien (Demo-Titel)
+├── assets/tracks/cards/    Karten-Illustrationen (SVG)
+├── .nojekyll               verhindert Jekyll-Verarbeitung auf GitHub Pages
+└── .gitignore
+```
+
+## Lokal starten
+
+Der Service Worker und die Offline-Funktionen brauchen **http(s)**, nicht `file://`. Im Projektordner:
+
+```powershell
+python -m http.server 8787 --bind 127.0.0.1
+```
+
+Dann <http://127.0.0.1:8787/> öffnen. (Alternativ `npx serve` o. Ä.)
+
+## Auf GitHub Pages veröffentlichen
+
+1. Neues **öffentliches** Repository auf GitHub anlegen (GitHub Pages ist im Free-Tarif nur bei öffentlichen Repos verfügbar) und dieses Projekt auf den Branch `main` pushen.
+2. Im Repository: **Settings → Pages → Build and deployment** → Source: **Deploy from a branch**, Branch: `main`, Ordner: `/ (root)` → Save.
+3. Nach ein bis zwei Minuten ist die Seite unter `https://<dein-name>.github.io/<repo-name>/` erreichbar.
+
+Alle Pfade sind relativ (`./…`), deshalb funktioniert es unter jedem Repo-Namen und auch mit eigener Domain, ohne etwas anzupassen.
+
+## Eigene Klänge hinzufügen
+
+Neue Dateien ablegen und **eine Zeile in `tracks.json`** ergänzen – kein Code, kein Build:
+
+```json
+[
+  {
+    "id": "regen",
+    "title": "Regen",
+    "file": "assets/tracks/regen.mp3",
+    "image": "assets/tracks/cards/regen.svg",
+    "accent": "#8fd3ff"
+  }
+]
+```
+
+| Feld    | Pflicht | Bedeutung                                                                 |
+| ------- | ------- | ------------------------------------------------------------------------- |
+| `id`    | ja      | eindeutiger Bezeichner (Cache-Schlüssel, z. B. `regen`)                  |
+| `title` | ja      | Anzeigename auf der Karte und im Sperrbildschirm                         |
+| `file`  | ja      | Pfad zur Audiodatei, relativ zur `tracks.json` (MP3 empfohlen)           |
+| `image` | nein    | Pfad zum Kartenbild (quadratisch, 512×512 reicht: SVG, WebP, PNG, JPG)   |
+| `accent`| nein    | Hex-Farbe für Rahmen, Glow und Icon-Tönung (Standard `#9be3d0`)         |
+
+- Fehlt `image` oder lädt es nicht, zeigt die Karte automatisch einen Farbverlauf mit Wellen-Icon in der `accent`-Farbe.
+- Ungültige Einträge (ohne `id`, `title` oder `file`, doppelte `id`) werden still übersprungen.
+- **Neue Titel** werden sofort erkannt, sobald die Seite online neu geladen wird – ein Offline-Speichern passiert automatisch beim ersten Abspielen oder über „Alle offline laden“. Ein SW-Versionssprung ist dafür **nicht** nötig.
+- Tipps für MP3s: 30–60 s reichen für eine Schleife, mono, 64–128 kbit/s, ca. −20 LUFS, nahtloser Übergang (bei Rauschklängen unkritisch). Damit bleibt jede Datei nur wenige Hundert KB groß.
+- **MP3 unter gleichem Dateinamen austauschen?** Dann steckt noch die alte Offline-Kopie im Cache. Entweder neuen Dateinamen verwenden oder in `sw.js` **und** `app.js` die Konstante `AUDIO_CACHE` erhöhen (z. B. auf `shush-audio-v2`).
+
+## Offline & Speicher – was du wissen solltest
+
+- **App-Shell** (HTML, CSS, JS, Manifest, Icons) wird beim Installieren des Service Workers vorab gespeichert und cache-first ausgeliefert. Die App startet dadurch auch dann, wenn der Server gar nicht erreichbar ist.
+- **`tracks.json`** wird online immer frisch geladen (am GitHub-Pages-CDN-Cache vorbei) und offline aus dem Daten-Cache bedient.
+- **MP3s**: Beim ersten Abspielen wird die Datei zusätzlich zur Wiedergabe komplett heruntergeladen und in den Cache Storage gelegt. Ab dem nächsten Öffnen wird synchron aus einer Blob-URL abgespielt – dadurch ist der Start instantan und funktioniert ohne Netz.
+- **Bilder** werden beim Laden der Seite mitgesichert.
+- **„Alle offline laden“** (Wolken-Knopf oben rechts) lädt alle noch fehlenden Titel herunter; der Fortschritt steht im Badge.
+- **Dauerhaftigkeit**: Nach dem ersten Speichern wird `navigator.storage.persist()` angefragt. Unter den Karten steht, ob der Speicher „dauerhaft gespeichert“ ist oder der Browser ihn bei Platzmangel theoretisch leeren dürfte. Am zuverlässigsten ist der dauerhafte Speicher, wenn Shush **installiert** ist (Android: Chrome-Menü → „App installieren“ / „Zum Startbildschirm hinzufügen“).
+- **iOS/Safari**: Installation über Teilen → „Zum Home-Bildschirm“. Safari kennt `persist()` nicht; installierte Web-Apps behalten ihre Daten aber normalerweise, bis du sie entfernst. „Website-Daten löschen“ im Browser löscht auch die Offline-Titel.
+- **Speicherplatz**: Die Demo-Titel belegen zusammen ca. 1 MB; der Speicherstatus steht unter den Karten.
+
+## App-Shell aktualisieren
+
+Wenn du `index.html`, `styles.css`, `app.js`, das Manifest oder Icons änderst: In `sw.js` die Konstante `VERSION` erhöhen (z. B. `'v1'` → `'v2'`). Beim nächsten Besuch installiert sich der neue Service Worker, räumt alte Shell-Caches auf und übernimmt sofort (`skipWaiting` + `clients.claim`). Die Offline-Titel, Bilder und `tracks.json` bleiben dabei erhalten.
+
+Neue Klänge in `tracks.json` brauchen **keine** Versionserhöhung.
+
+## Bedienung & Verhalten im Detail
+
+- **Karte antippen**: startet den Titel (bzw. wechselt von einem anderen Titel). Aktive Karte erneut antippen oder der runde Knopf im Dock: Pause/Weiter.
+- **Titelwechsel** behält einen laufenden Sleep-Timer bei; die Zeit läuft während des Ladens nicht weiter.
+- **Manueller Stopp** (Karte, Dock, Sperrbildschirm, Kopfhörer-Taste) setzt den Timer auf „Aus“.
+- **Loop aus**: Nach dem letzten Ton stoppt die Wiedergabe, der Titel steht wieder am Anfang.
+- **Zustand nach Neustart**: zuletzt gewählter Titel ist ausgewählt, aber pausiert; Lautstärke, Loop und Stummschaltung bleiben erhalten.
+
+## Browser & bekannte Grenzen
+
+- **Android/Chrome** ist die Hauptzielplattform: Installation, Wake Lock, Media-Session-Steuerung, dauerhafter Speicher.
+- **Desktop (Chromium/Firefox)** läuft vollständig; Firefox fragt bei `persist()` ggf. nach.
+- **iOS/Safari**: Wiedergabe, Schleife, Offline-Cache, Sleep-Timer und Sperrbildschirm-Steuerung funktionieren. Zwei Einschränkungen: (1) `audio.volume` ist auf iOS schreibgeschützt – Lautstärkeregler, Stummschalter und das sanfte Ausblenden in der letzten Timer-Minute wirken dort nicht; die Lautstärke steuerst du über die Gerätetasten, der Timer stoppt trotzdem pünktlich. (2) Einen Installations-Dialog wie unter Android gibt es nicht (siehe oben).
+- Ohne JavaScript oder ohne Service-Worker-Unterstützung (z. B. sehr alte Browser, `file://`) läuft die Wiedergabe nur online und ohne Offline-Funktionen.
+
+## Demo-Inhalte & Lizenzen
+
+Die drei mitgelieferten Titel (Wasserfall, Shh, Weißes Rauschen) sind **Platzhalter**: die MP3s wurden synthetisch erzeugt (gefiltertes Rauschen, ca. 30 s Schleifen, ~96 kbit/s mono, ~350 KB), die Karten-Illustrationen und das App-Icon (Mondsichel + „ZH“-Monogramm) sind eigene SVG-Zeichnungen. Ersetze oder lösche sie einfach, sobald du eigene Aufnahmen hast – achte bei fremden Aufnahmen auf eine passende Lizenz (z. B. CC0/public domain), weil das Repository öffentlich ist.

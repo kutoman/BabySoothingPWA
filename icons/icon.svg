@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Shush">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080f21"/>
+      <stop offset=".55" stop-color="#101d3c"/>
+      <stop offset="1" stop-color="#1a2e5c"/>
+    </linearGradient>
+    <radialGradient id="glowMoon" cx=".36" cy=".62" r=".55">
+      <stop offset="0" stop-color="#ffe2a0" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowZH" cx=".76" cy=".34" r=".46">
+      <stop offset="0" stop-color="#9db8ff" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#9db8ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4d2"/>
+      <stop offset="1" stop-color="#ffd489"/>
+    </linearGradient>
+    <linearGradient id="letters" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2f6ff"/>
+      <stop offset="1" stop-color="#b9ccff"/>
+    </linearGradient>
+    <mask id="crescent">
+      <rect width="512" height="512" fill="#000"/>
+      <circle cx="190" cy="308" r="98" fill="#fff"/>
+      <circle cx="234" cy="270" r="84" fill="#000"/>
+    </mask>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glowMoon)"/>
+  <rect width="512" height="512" fill="url(#glowZH)"/>
+
+  <g fill="#e8efff">
+    <circle cx="92" cy="132" r="5" opacity=".8"/>
+    <circle cx="408" cy="356" r="5" opacity=".7"/>
+    <circle cx="356" cy="118" r="3.5" opacity=".6"/>
+    <circle cx="146" cy="424" r="3.5" opacity=".55"/>
+    <circle cx="430" cy="262" r="3" opacity=".5"/>
+    <path d="M124 214 l4.5 11 11 4.5 -11 4.5 -4.5 11 -4.5 -11 -11 -4.5 11 -4.5z" opacity=".85"/>
+  </g>
+
+  <circle cx="190" cy="308" r="98" fill="url(#moon)" mask="url(#crescent)"/>
+
+  <g transform="rotate(-9 344 214)">
+    <text x="262" y="256" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="116" letter-spacing="2" fill="url(#letters)">ZH</text>
+  </g>
+</svg>

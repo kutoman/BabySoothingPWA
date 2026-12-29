@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Shh">
+  <defs>
+    <linearGradient id="sh-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c1533"/>
+      <stop offset=".55" stop-color="#151f4c"/>
+      <stop offset="1" stop-color="#232a66"/>
+    </linearGradient>
+    <radialGradient id="sh-glowMoon" cx=".36" cy=".42" r=".46">
+      <stop offset="0" stop-color="#ffe3a3" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffe3a3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sh-glowRibbon" cx=".62" cy=".72" r=".5">
+      <stop offset="0" stop-color="#c9b8ff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#c9b8ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sh-moon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4d2"/>
+      <stop offset="1" stop-color="#ffd489"/>
+    </linearGradient>
+    <linearGradient id="sh-ribbon1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a9c4ff"/>
+      <stop offset=".55" stop-color="#c9b8ff"/>
+      <stop offset="1" stop-color="#f0d9ff"/>
+    </linearGradient>
+    <linearGradient id="sh-ribbon2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8fb4ff"/>
+      <stop offset="1" stop-color="#c9b8ff"/>
+    </linearGradient>
+    <mask id="sh-moonCut">
+      <rect width="512" height="512" fill="#000"/>
+      <circle cx="188" cy="212" r="86" fill="#fff"/>
+      <circle cx="222" cy="186" r="70" fill="#000"/>
+    </mask>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#sh-bg)"/>
+  <rect width="512" height="512" fill="url(#sh-glowMoon)"/>
+  <rect width="512" height="512" fill="url(#sh-glowRibbon)"/>
+
+  <!-- stars -->
+  <g fill="#e8efff">
+    <circle cx="88" cy="84" r="3.5" opacity=".75"/>
+    <circle cx="154" cy="60" r="2.4" opacity=".55"/>
+    <circle cx="432" cy="86" r="3.2" opacity=".7"/>
+    <circle cx="474" cy="176" r="2.4" opacity=".5"/>
+    <circle cx="62" cy="300" r="2.6" opacity=".5"/>
+    <circle cx="352" cy="70" r="2.4" opacity=".55"/>
+    <path d="M300 112 l3.2 8 8 3.2 -8 3.2 -3.2 8 -3.2 -8 -8 -3.2 8 -3.2z" opacity=".8"/>
+    <path d="M448 232 l2.6 6.5 6.5 2.6 -6.5 2.6 -2.6 6.5 -2.6 -6.5 -6.5 -2.6 6.5 -2.6z" opacity=".7"/>
+  </g>
+
+  <!-- crescent moon -->
+  <circle cx="188" cy="212" r="86" fill="url(#sh-moon)" mask="url(#sh-moonCut)"/>
+
+  <!-- sleepy breath ribbons -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-24 336 C 66 306, 122 364, 208 342 C 286 322, 334 274, 414 286 C 462 294, 486 318, 536 308"
+          stroke="url(#sh-ribbon1)" stroke-width="17" opacity=".92"/>
+    <path d="M-10 404 C 72 380, 138 420, 220 402 C 290 386, 330 356, 398 366 C 446 372, 478 398, 536 388"
+          stroke="url(#sh-ribbon2)" stroke-width="12" opacity=".72"/>
+    <path d="M292 160 C 328 142, 372 140, 404 156 C 428 168, 448 170, 474 160"
+          stroke="#c9b8ff" stroke-width="9" opacity=".62"/>
+    <path d="M446 162 c 16 -4 28 6 25 17 c -3 10 -19 13 -27 5 c -6 -7 -1 -16 8 -17"
+          stroke="#e2d6ff" stroke-width="6" opacity=".7"/>
+  </g>
+
+  <!-- drifting breath puffs -->
+  <g fill="#c9b8ff">
+    <circle cx="330" cy="322" r="7" opacity=".65"/>
+    <circle cx="356" cy="304" r="4.5" opacity=".5"/>
+    <circle cx="392" cy="330" r="5" opacity=".45"/>
+    <circle cx="470" cy="262" r="4" opacity=".45"/>
+    <circle cx="110" cy="372" r="5" opacity=".45"/>
+    <circle cx="150" cy="376" r="3.2" opacity=".4"/>
+  </g>
+</svg>

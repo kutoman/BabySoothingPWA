@@ -1,0 +1,23 @@
+[
+  {
+    "id": "wasserfall",
+    "title": "Wasserfall",
+    "file": "assets/tracks/wasserfall.mp3",
+    "image": "assets/tracks/cards/wasserfall.svg",
+    "accent": "#9be3d0"
+  },
+  {
+    "id": "shh",
+    "title": "Shh",
+    "file": "assets/tracks/shh.mp3",
+    "image": "assets/tracks/cards/shh.svg",
+    "accent": "#c9b8ff"
+  },
+  {
+    "id": "weisses-rauschen",
+    "title": "Weißes Rauschen",
+    "file": "assets/tracks/weisses-rauschen.mp3",
+    "image": "assets/tracks/cards/weisses-rauschen.svg",
+    "accent": "#a9c4ff"
+  }
+]

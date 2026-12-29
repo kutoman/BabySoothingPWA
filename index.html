@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shush – Beruhigende Klänge</title>
+  <meta name="description" content="Beruhigende Klänge für Babys: Wasserfall, Shh und mehr – mit Sleep-Timer, Loop und Offline-Wiedergabe.">
+  <meta name="theme-color" content="#070d1a">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Shush">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#grid">Zu den Klängen springen</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="./" aria-label="Shush – Startseite">
+        <img class="brand__mark" src="./icons/icon.svg" width="34" height="34" alt="">
+        <span class="brand__name">Shush</span>
+      </a>
+      <div class="topbar__actions">
+        <button id="installBtn" class="action" type="button" hidden>
+          <span class="action__icon" id="installIcon" aria-hidden="true"></span>
+          <span class="action__label">Installieren</span>
+        </button>
+        <button id="offlineBtn" class="action" type="button" hidden>
+          <span class="action__icon" id="offlineIcon" aria-hidden="true"></span>
+          <span class="action__label" id="offlineLabel">Alle offline laden</span>
+          <span class="action__badge" id="offlineBadge">0/0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <p class="tagline">Klänge, die beim Einschlafen helfen.</p>
+
+    <section id="grid" class="grid" aria-label="Klänge"></section>
+
+    <div id="empty" class="empty" hidden>
+      <p id="emptyTitle" class="empty__title">Noch keine Klänge vorhanden</p>
+      <p id="emptyText" class="empty__text">Trage in <code>tracks.json</code> deinen ersten Titel ein.</p>
+    </div>
+
+    <footer class="storage-info" aria-label="Offline-Speicher">
+      <span id="storageUsage" class="storage-info__item"></span>
+      <span id="storagePersist" class="storage-info__item" hidden></span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <section class="dock" aria-label="Wiedergabe">
+    <div class="dock__inner">
+      <button id="playToggle" class="playbtn" type="button" aria-label="Abspielen" disabled></button>
+      <div class="now">
+        <span id="nowTitle" class="now__title">Titel wählen</span>
+        <span id="nowStatus" class="now__status" aria-live="polite">Tippe auf einen Klang</span>
+      </div>
+      <button id="loopBtn" class="chip" type="button" aria-pressed="true">
+        <span class="chip__icon" data-icon="loop" aria-hidden="true"></span>
+        <span id="loopLabel" class="chip__label">Loop an</span>
+      </button>
+      <div class="vol">
+        <button id="muteBtn" class="iconbtn" type="button" aria-label="Stummschalten" aria-pressed="false"></button>
+        <input id="volume" class="vol__range" type="range" min="0" max="100" step="1" value="70" aria-label="Lautstärke">
+      </div>
+      <button id="timerBtn" class="chip chip--timer" type="button" aria-pressed="false">
+        <span class="chip__icon" data-icon="timer" aria-hidden="true"></span>
+        <span id="timerLabel" class="chip__label">Timer: Aus</span>
+      </button>
+    </div>
+  </section>
+
+  <audio id="player" preload="auto" playsinline></audio>
+</body>
+</html>

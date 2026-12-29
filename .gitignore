@@ -1,0 +1,12 @@
+# Betriebssystem
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs / temporäre Dateien
+*.log
+*.tmp
+node_modules/
+
+# Playwright-MCP-Logs
+.playwright-mcp/

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Dev-Server starten",
+      "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File dev/serve-local.ps1",
+      "icon": "play",
+      "previewUrl": "http://localhost:8787/",
+      "autoOpenPreview": true
+    },
+    {
+      "name": "WLAN freigeben",
+      "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File dev/serve-lan.ps1",
+      "icon": "play"
+    },
+    {
+      "name": "HTTPS-Tunnel",
+      "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File dev/tunnel.ps1",
+      "icon": "play"
+    },
+    {
+      "name": "Loop schneiden",
+      "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File dev/make-loop.ps1",
+      "icon": "configure"
+    },
+    {
+      "name": "Projekt prüfen",
+      "command": "node dev/check.mjs",
+      "icon": "test"
+    }
+  ]
+}

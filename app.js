@@ -8,7 +8,7 @@
   const TIMER_PRESETS = [0, 15, 30, 60]; // Minuten; 0 = Aus
   const FADE_MS = 60000; // letzte Minute des Sleep-Timers sanft ausblenden
   const TICK_MS = 250;
-  const AUDIO_CACHE = 'shush-audio-v1'; // muss zu sw.js passen
+  const AUDIO_CACHE = 'shush-audio-v2'; // muss zu sw.js passen
   const IMAGE_CACHE = 'shush-images-v1'; // muss zu sw.js passen
   const DATA_CACHE = 'shush-data-v1'; // muss zu sw.js passen
   const DEFAULT_VOLUME = 0.7;

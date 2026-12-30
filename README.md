@@ -30,18 +30,23 @@ Reines Vanilla-HTML/CSS/JS – **kein Build, keine Abhängigkeiten, kein Framewo
 ├── assets/tracks/          MP3-Dateien (Demo-Titel)
 ├── assets/tracks/cards/    Karten-Illustrationen (SVG)
 ├── .nojekyll               verhindert Jekyll-Verarbeitung auf GitHub Pages
+├── dev/                    Dev-Server, LAN-/Tunnel-Skripte, Projektprüfung (siehe dev/README.md)
+├── t3.json                 T3-Code-Actions für die Dev-Skripte (Settings → Projects → Actions importieren)
 └── .gitignore
 ```
 
 ## Lokal starten
 
-Der Service Worker und die Offline-Funktionen brauchen **http(s)**, nicht `file://`. Im Projektordner:
+Der Service Worker und die Offline-Funktionen brauchen **http(s)**, nicht `file://`. Am einfachsten mit den mitgelieferten Dev-Skripten (Node.js 18+):
 
 ```powershell
-python -m http.server 8787 --bind 127.0.0.1
+pwsh dev/serve-local.ps1     # Dev-Server nur lokal: http://localhost:8787/
+pwsh dev/serve-lan.ps1       # im WLAN freigeben (Handy, gleiche IP) – einfacher UI-/Audio-Test
+pwsh dev/tunnel.ps1          # temporärer HTTPS-Tunnel für vollen PWA-Test (Offline/Installation) vom Handy
+node dev/check.mjs           # tracks.json, Dateien, Icons und Cache-Namen prüfen
 ```
 
-Dann <http://127.0.0.1:8787/> öffnen. (Alternativ `npx serve` o. Ä.)
+Details, Firewall-Hinweise und eine Übersicht, welche Features welchen Kontext brauchen, stehen in [dev/README.md](dev/README.md). Alternativ ohne Skripte: `python -m http.server 8787 --bind 127.0.0.1` und <http://127.0.0.1:8787/> öffnen.
 
 ## Auf GitHub Pages veröffentlichen
 
@@ -115,4 +120,8 @@ Neue Klänge in `tracks.json` brauchen **keine** Versionserhöhung.
 
 ## Demo-Inhalte & Lizenzen
 
-Die drei mitgelieferten Titel (Wasserfall, Shh, Weißes Rauschen) sind **Platzhalter**: die MP3s wurden synthetisch erzeugt (gefiltertes Rauschen, ca. 30 s Schleifen, ~96 kbit/s mono, ~350 KB), die Karten-Illustrationen und das App-Icon (Mondsichel + „ZH“-Monogramm) sind eigene SVG-Zeichnungen. Ersetze oder lösche sie einfach, sobald du eigene Aufnahmen hast – achte bei fremden Aufnahmen auf eine passende Lizenz (z. B. CC0/public domain), weil das Repository öffentlich ist.
+- **Wasserfall:** 30,6-s-Loop (Mono, 96 kbit/s, ~359 KB), mit `dev/make-loop.mjs` aus einer externen Aufnahme geschnitten (Original git-ignoriert unter `dev/input/quelle.wav`). Quelle und Lizenznachweis hier ergänzen, falls die Aufnahme eine Attribution verlangt.
+- **Shh** und **Weißes Rauschen:** Platzhalter, deren MP3s synthetisch erzeugt wurden (gefiltertes Rauschen, ca. 30 s Schleifen, ~96 kbit/s mono, ~350 KB).
+- **Karten-Illustrationen und App-Icon** (Mondsichel + „ZH“-Monogramm) sind eigene SVG-Zeichnungen.
+
+Ersetze oder lösche die Demo-Titel einfach, sobald du eigene Aufnahmen hast – achte bei fremden Aufnahmen auf eine passende Lizenz (z. B. CC0/public domain), weil das Repository öffentlich ist.

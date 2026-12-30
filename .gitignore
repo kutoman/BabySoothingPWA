@@ -10,3 +10,6 @@ node_modules/
 
 # Playwright-MCP-Logs
 .playwright-mcp/
+
+# Lange Audio-Originale für dev/make-loop (nur die geschnittenen MP3s in assets/tracks/ committen)
+dev/input/

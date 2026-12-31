@@ -219,6 +219,44 @@ button {
   color: var(--butter);
 }
 
+.action--update {
+  gap: 6px;
+  padding: 0 11px;
+  border-color: color-mix(in srgb, var(--butter) 55%, transparent);
+  background: color-mix(in srgb, var(--butter) 14%, transparent);
+  color: #ffedc4;
+}
+
+.action--update:hover {
+  background: color-mix(in srgb, var(--butter) 22%, transparent);
+}
+
+.action__version {
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.action--update:not([hidden]) .action__icon {
+  animation: update-nudge 3s ease-in-out infinite;
+}
+
+@keyframes update-nudge {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0deg);
+  }
+  80% {
+    transform: rotate(-60deg);
+  }
+  90% {
+    transform: rotate(25deg);
+  }
+}
+
 @media (max-width: 600px) {
   .action {
     padding: 0 11px;
@@ -226,6 +264,19 @@ button {
 
   .action__label {
     display: none;
+  }
+}
+
+/* Auf sehr schmalen Displays dürfen die Header-Aktionen in eine zweite
+   Zeile rutschen (z. B. 320 px + Update-Hinweis + Installieren-Knopf). */
+@media (max-width: 379px) {
+  .topbar__inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .topbar__actions {
+    margin-left: auto;
   }
 }
 

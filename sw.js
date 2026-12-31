@@ -12,7 +12,7 @@
  * (z. B. auf 'shush-audio-v2'), damit alte Offline-Kopien verworfen werden.
  */
 
-const VERSION = 'v5';
+const VERSION = 'v6';
 const SHELL_CACHE = `shush-shell-${VERSION}`;
 const AUDIO_CACHE = 'shush-audio-v2';
 const IMAGE_CACHE = 'shush-images-v1';
@@ -40,9 +40,23 @@ self.addEventListener('install', (event) => {
       const scope = self.registration.scope;
       const requests = SHELL_ASSETS.map((path) => new Request(new URL(path, scope).href, { cache: 'reload' }));
       await cache.addAll(requests);
-      await self.skipWaiting();
+      // Kein automatisches skipWaiting: Ein Update wartet, bis die App es über
+      // den Update-Hinweis im Header freigibt (Nachricht SKIP_WAITING) –
+      // beim allerersten Installieren gibt es keinen alten Worker und der
+      // neue wird sofort aktiv.
     })()
   );
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  const port = event.ports && event.ports[0];
+  if (data.type === 'GET_VERSION') {
+    if (port) port.postMessage({ version: VERSION });
+  } else if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    if (port) port.postMessage({ ok: true, version: VERSION });
+  }
 });
 
 self.addEventListener('activate', (event) => {

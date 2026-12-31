@@ -26,9 +26,13 @@
       <a class="brand" href="./" title="Shush – Startseite">
         <img class="brand__mark" src="./icons/icon.svg" width="34" height="34" alt="">
         <span class="brand__name">Shush</span>
-        <span class="brand__version" id="appVersion" title="App-Version">v5</span>
+        <span class="brand__version" id="appVersion" title="App-Version">v6</span>
       </a>
       <div class="topbar__actions">
+        <button id="updateBtn" class="action action--update" type="button" hidden>
+          <span class="action__icon" id="updateIcon" data-icon="update" aria-hidden="true"></span>
+          <span class="action__version" id="updateVersion">Update</span>
+        </button>
         <button id="installBtn" class="action" type="button" hidden>
           <span class="action__icon" id="installIcon" aria-hidden="true"></span>
           <span class="action__label">Installieren</span>

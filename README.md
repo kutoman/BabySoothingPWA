@@ -14,6 +14,7 @@ Reines Vanilla-HTML/CSS/JS – **kein Build, keine Abhängigkeiten, kein Framewo
 - **Sperrbildschirm-Steuerung** über die Media Session API (Titel, Play/Pause/Stopp).
 - **Offline**: Die App-Shell wird vorab gespeichert; jede MP3 landet beim ersten Abspielen **vollständig** im Cache Storage. Zusätzlich gibt es „Alle offline laden“. Dauerhafter Speicher wird per `navigator.storage.persist()` angefordert, Speicherstatus und Größe stehen unter den Karten.
 - **Installierbar** (Manifest + Icons); auf Android/Desktop-Chromium erscheint ein „Installieren“-Knopf, sobald der Browser es anbietet.
+- **Update-Hinweis**: Liegt eine neue App-Version vor (erhöhte `VERSION` in `sw.js`), erscheint im Header ein Update-Symbol mit der neuen Versionsnummer (z. B. `v6`). Ein Tipp darauf aktiviert das Update und lädt die App neu.
 - **Zuletzt gewählter Titel, Lautstärke, Loop und Timer** werden im `localStorage` gemerkt – beim Wiederöffnen startet nichts automatisch.
 
 ## Projektstruktur
@@ -99,7 +100,9 @@ Neue Dateien ablegen und **eine Zeile in `tracks.json`** ergänzen – kein Code
 
 ## App-Shell aktualisieren
 
-Wenn du `index.html`, `styles.css`, `app.js`, das Manifest oder Icons änderst: In `sw.js` die Konstante `VERSION` erhöhen (z. B. `'v1'` → `'v2'`) und das sichtbare Versionslabel im Header (`#appVersion` in `index.html`) auf denselben Wert setzen – `node dev/check.mjs` prüft, dass beide übereinstimmen. Beim nächsten Besuch installiert sich der neue Service Worker, räumt alte Shell-Caches auf und übernimmt sofort (`skipWaiting` + `clients.claim`). Die Offline-Titel, Bilder und `tracks.json` bleiben dabei erhalten.
+Wenn du `index.html`, `styles.css`, `app.js`, das Manifest oder Icons änderst: In `sw.js` die Konstante `VERSION` erhöhen (z. B. `'v5'` → `'v6'`) und das sichtbare Versionslabel im Header (`#appVersion` in `index.html`) auf denselben Wert setzen – `node dev/check.mjs` prüft, dass beide übereinstimmen.
+
+Ablauf eines Updates: Der neue Service Worker lädt die neue Shell in `shush-shell-<VERSION>` und **wartet** dann (kein automatisches `skipWaiting`). Die laufende App bemerkt den wartenden Worker (beim Start, beim Zurückkehren in den Vordergrund und bei „online“), fragt seine Version ab und zeigt im Header einen Update-Knopf mit Neu-Pfeil und neuer Versionsnummer (z. B. `v6`). Ein Tipp darauf sendet `SKIP_WAITING`, der neue Worker übernimmt (`clients.claim()`), die Seite lädt neu und läuft mit der neuen Version. Beim allerersten Installieren gibt es keinen alten Worker – der neue wird sofort aktiv. Offline-Titel (`AUDIO_CACHE`), Bilder und `tracks.json` bleiben bei einem Update erhalten; nur alte Shell-Caches werden aufgeräumt.
 
 Neue Klänge in `tracks.json` brauchen **keine** Versionserhöhung.
 

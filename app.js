@@ -31,6 +31,7 @@
     cloudDownload: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17.4 12 21.4 16 17.4"/><path d="M12 11.5v9.6"/><path d="M19.4 17.1A4.6 4.6 0 0 0 17.2 8.3 6.8 6.8 0 1 0 4.6 13.5"/></svg>',
     install: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4 16.5v2.2a1.8 1.8 0 0 0 1.8 1.8h12.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"/></svg>',
     waves: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M7.9 7.9a5.8 5.8 0 0 0 0 8.2"/><path d="M16.1 7.9a5.8 5.8 0 0 1 0 8.2"/><path d="M4.9 4.9a10 10 0 0 0 0 14.2"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
+    update: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
   };
 
   // ---------------------------------------------------------------------------
@@ -148,6 +149,7 @@
       'toast', 'playToggle', 'nowTitle', 'nowStatus', 'loopBtn', 'loopLabel',
       'muteBtn', 'volume', 'timerBtn', 'timerLabel', 'installBtn', 'installIcon',
       'offlineBtn', 'offlineIcon', 'offlineLabel', 'offlineBadge', 'player',
+      'appVersion', 'updateBtn', 'updateVersion',
     ];
     for (const id of ids) els[id] = document.getElementById(id);
     els.vol = els.volume.closest('.vol');
@@ -223,6 +225,7 @@
     els.volume.addEventListener('input', onVolumeInput);
     els.offlineBtn.addEventListener('click', onOfflineClick);
     els.installBtn.addEventListener('click', onInstallClick);
+    els.updateBtn.addEventListener('click', onUpdateClick);
 
     audio.addEventListener('playing', onAudioPlaying);
     audio.addEventListener('pause', onAudioPause);
@@ -233,8 +236,11 @@
     audio.addEventListener('timeupdate', tick);
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && state.status === 'playing') acquireWakeLock();
+      if (document.visibilityState !== 'visible') return;
+      if (state.status === 'playing') acquireWakeLock();
+      checkForUpdate();
     });
+    window.addEventListener('online', checkForUpdate);
   }
 
   // ---------------------------------------------------------------------------
@@ -1543,13 +1549,136 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Service Worker
+  // Service Worker & Update-Hinweis
+  //
+  // Ein neuer Service Worker (sw.js mit erhöhtem VERSION) wartet, bis die App
+  // ihn freigibt. Die App fragt den wartenden Worker nach seiner Version und
+  // zeigt im Header [Update-Symbol + neue Version] an. Ein Tipp darauf sendet
+  // SKIP_WAITING, der neue Worker übernimmt und die Seite lädt neu.
   // ---------------------------------------------------------------------------
+  const swState = {
+    registration: null,
+    waiting: null,
+    reloading: false,
+  };
+
+  function currentAppVersion() {
+    return els.appVersion ? els.appVersion.textContent.trim() : '';
+  }
+
+  function askSwVersion(worker) {
+    return new Promise((resolve) => {
+      if (!worker) {
+        resolve(null);
+        return;
+      }
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(typeof value === 'string' ? value : null);
+      };
+      try {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = (event) => {
+          const data = event.data || {};
+          finish(typeof data.version === 'string' ? data.version : null);
+        };
+        worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+      } catch {
+        finish(null);
+        return;
+      }
+      setTimeout(() => finish(null), 1500);
+    });
+  }
+
+  async function offerUpdate(worker) {
+    if (!worker || swState.reloading) return;
+    swState.waiting = worker;
+    const version = await askSwVersion(worker);
+    // In der Zwischenzeit könnte ein anderer Worker/Reload dazwischenkommen
+    if (swState.reloading || swState.waiting !== worker) return;
+    const current = currentAppVersion();
+    const hasNewVersion = Boolean(version && version !== current);
+    els.updateVersion.textContent = hasNewVersion ? version : 'Update';
+    els.updateBtn.setAttribute('aria-label', hasNewVersion ? `Update ${version}` : 'Update');
+    els.updateBtn.hidden = false;
+  }
+
+  function hideUpdateIndicator() {
+    els.updateBtn.hidden = true;
+  }
+
+  function trackInstallingWorker(worker) {
+    if (!worker) return;
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+        // Neuer Worker hat die Shell geladen und wartet auf Freigabe
+        offerUpdate(worker);
+      } else if (worker.state === 'redundant' && swState.waiting === worker) {
+        swState.waiting = null;
+        if (!swState.reloading) hideUpdateIndicator();
+      }
+    });
+  }
+
+  function onUpdateClick() {
+    const waiting = swState.waiting || (swState.registration && swState.registration.waiting);
+    hideUpdateIndicator();
+    if (!waiting) {
+      window.location.reload();
+      return;
+    }
+    swState.reloading = true;
+    toast('Neue Version wird geladen …');
+    try {
+      waiting.postMessage({ type: 'SKIP_WAITING' });
+    } catch {
+      /* egal – unten wird notfalls trotzdem neu geladen */
+    }
+    // Sicherheitsnetz, falls 'controllerchange' ausbleibt
+    setTimeout(() => {
+      if (swState.reloading) {
+        swState.reloading = false;
+        window.location.reload();
+      }
+    }, 3000);
+  }
+
+  function checkForUpdate() {
+    const registration = swState.registration;
+    if (!registration || navigator.onLine === false) return;
+    registration.update().catch(() => {});
+  }
+
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((error) => {
-      console.warn('Shush: Service Worker konnte nicht registriert werden.', error);
-    });
+    navigator.serviceWorker
+      .register('./sw.js', { scope: './' })
+      .then((registration) => {
+        swState.registration = registration;
+
+        // Evtl. läuft der Update-Check schon: laufenden Worker mitverfolgen
+        if (registration.installing) trackInstallingWorker(registration.installing);
+        // Ein bereits wartendes Update (z. B. aus einem früheren Besuch)
+        if (registration.waiting && navigator.serviceWorker.controller) {
+          offerUpdate(registration.waiting);
+        }
+
+        registration.addEventListener('updatefound', () => {
+          trackInstallingWorker(registration.installing);
+        });
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!swState.reloading) return; // erster clients.claim() beim Erststart
+          swState.reloading = false;
+          window.location.reload();
+        });
+      })
+      .catch((error) => {
+        console.warn('Shush: Service Worker konnte nicht registriert werden.', error);
+      });
   }
 
   init();

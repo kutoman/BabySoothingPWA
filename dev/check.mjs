@@ -217,8 +217,23 @@ section('sw.js', () => {
     }
   }
 
-  if (/const VERSION = ['"]([^'"]+)['"]/.exec(swText)) {
-    info(`Shell-Version: ${/const VERSION = ['"]([^'"]+)['"]/.exec(swText)[1]} (bei Shell-Änderungen erhöhen)`);
+  const versionMatch = /const VERSION = ['"]([^'"]+)['"]/.exec(swText);
+  if (versionMatch) {
+    const shellVersion = versionMatch[1];
+    let labelVersion = null;
+    try {
+      const labelMatch = /id="appVersion"[^>]*>([^<]+)</.exec(readText('index.html'));
+      labelVersion = labelMatch ? labelMatch[1].trim() : null;
+    } catch {
+      /* index.html oben bereits gemeldet */
+    }
+    if (!labelVersion) {
+      fail(`Versionslabel in index.html (#appVersion) fehlt (sw.js VERSION = ${shellVersion})`);
+    } else if (labelVersion !== shellVersion) {
+      fail(`Version passt nicht: sw.js VERSION = ${shellVersion}, index.html #appVersion = ${labelVersion}`);
+    } else {
+      ok(`Version: ${shellVersion} (sw.js und Header-Label in index.html gleich)`);
+    }
   }
 });
 

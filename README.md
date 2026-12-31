@@ -7,7 +7,7 @@ Reines Vanilla-HTML/CSS/JS – **kein Build, keine Abhängigkeiten, kein Framewo
 ## Funktionen
 
 - **Klang-Karten** mit Illustration, Titel und großem Play/Pause-Zustand; aktive Karte = Pause/Weiter, andere Karte antippen = wechseln.
-- **Loop-Schalter** (Standard: an). Aus = Titel läuft einmal und stoppt dann.
+- **Loop-Schalter** (Standard: an). Aus = Titel läuft einmal und stoppt dann. Auf Android & Desktop läuft die Schleife über die Web Audio API **sample-genau ohne Pause** am Loop-Punkt (das `<audio loop>`-Element setzt bei MP3 sonst kurz aus); auf iOS übernimmt weiterhin das `<audio>`-Element.
 - **Sleep-Timer**: Aus → 15 → 30 → 60 Minuten. In der letzten Minute blendet die Lautstärke sanft aus, dann stoppt die Wiedergabe. Der Countdown pausiert mit der Wiedergabe, überlebt Titelwechsel und springt bei manuellem Stopp auf „Aus“.
 - **Lautstärke** mit Regler und Stummschalter.
 - **Bildschirm wach halten** während der Wiedergabe (Wake Lock API, wo verfügbar).
@@ -99,7 +99,7 @@ Neue Dateien ablegen und **eine Zeile in `tracks.json`** ergänzen – kein Code
 
 ## App-Shell aktualisieren
 
-Wenn du `index.html`, `styles.css`, `app.js`, das Manifest oder Icons änderst: In `sw.js` die Konstante `VERSION` erhöhen (z. B. `'v1'` → `'v2'`). Beim nächsten Besuch installiert sich der neue Service Worker, räumt alte Shell-Caches auf und übernimmt sofort (`skipWaiting` + `clients.claim`). Die Offline-Titel, Bilder und `tracks.json` bleiben dabei erhalten.
+Wenn du `index.html`, `styles.css`, `app.js`, das Manifest oder Icons änderst: In `sw.js` die Konstante `VERSION` erhöhen (z. B. `'v1'` → `'v2'`) und das sichtbare Versionslabel im Header (`#appVersion` in `index.html`) auf denselben Wert setzen – `node dev/check.mjs` prüft, dass beide übereinstimmen. Beim nächsten Besuch installiert sich der neue Service Worker, räumt alte Shell-Caches auf und übernimmt sofort (`skipWaiting` + `clients.claim`). Die Offline-Titel, Bilder und `tracks.json` bleiben dabei erhalten.
 
 Neue Klänge in `tracks.json` brauchen **keine** Versionserhöhung.
 
@@ -113,15 +113,17 @@ Neue Klänge in `tracks.json` brauchen **keine** Versionserhöhung.
 
 ## Browser & bekannte Grenzen
 
-- **Android/Chrome** ist die Hauptzielplattform: Installation, Wake Lock, Media-Session-Steuerung, dauerhafter Speicher.
-- **Desktop (Chromium/Firefox)** läuft vollständig; Firefox fragt bei `persist()` ggf. nach.
-- **iOS/Safari**: Wiedergabe, Schleife, Offline-Cache, Sleep-Timer und Sperrbildschirm-Steuerung funktionieren. Zwei Einschränkungen: (1) `audio.volume` ist auf iOS schreibgeschützt – Lautstärkeregler, Stummschalter und das sanfte Ausblenden in der letzten Timer-Minute wirken dort nicht; die Lautstärke steuerst du über die Gerätetasten, der Timer stoppt trotzdem pünktlich. (2) Einen Installations-Dialog wie unter Android gibt es nicht (siehe oben).
+- **Android/Chrome** ist die Hauptzielplattform: Installation, Wake Lock, Media-Session-Steuerung, dauerhafter Speicher. Die Wiedergabe läuft über die **Web Audio API** (dekodierter Puffer, `loop = true`): der Loop-Punkt ist sample-genau und ohne hörbare Pause, Lautstärke und Sleep-Timer-Ausblenden laufen über einen Gain-Node. Der erste Start eines Titels lädt ihn komplett in den Cache und dekodiert ihn kurz (Spinner auf der Karte); danach bleibt der Puffer für bis zu drei zuletzt gespielte Titel im RAM.
+- **Desktop (Chromium/Firefox)** läuft vollständig (ebenfalls Web Audio); Firefox fragt bei `persist()` ggf. nach.
+- **iOS/Safari**: nutzt bewusst weiterhin das `<audio>`-Element (Web Audio würde beim Sperren des Bildschirms pausieren), daher funktionieren Wiedergabe, Schleife, Offline-Cache, Sleep-Timer und Sperrbildschirm-Steuerung. Einschränkungen dort: (1) `audio.volume` ist auf iOS schreibgeschützt – Lautstärkeregler, Stummschalter und das sanfte Ausblenden in der letzten Timer-Minute wirken nicht; die Lautstärke steuerst du über die Gerätetasten, der Timer stoppt trotzdem pünktlich. (2) Am Loop-Punkt kann bei MP3 ein kurzer Gap entstehen. (3) Einen Installations-Dialog wie unter Android gibt es nicht (siehe oben).
+- **Lückenlose Loops:** Am besten klingt ein Loop, wenn die Audiodatei selbst nahtlos ist (per `dev/make-loop.mjs` geschnitten oder Endlosschleife mit passendem Start/Ende). Die Web-Audio-Wiedergabe garantiert dann einen sample-genauen Übergang ohne Pause. Zusätzliches stilles Padding am Dateianfang/-ende (z. B. Stille vor dem ersten Ton) wird nicht entfernt – solche Stellen vorher wegschneiden.
 - Ohne JavaScript oder ohne Service-Worker-Unterstützung (z. B. sehr alte Browser, `file://`) läuft die Wiedergabe nur online und ohne Offline-Funktionen.
 
 ## Demo-Inhalte & Lizenzen
 
 - **Wasserfall:** 30,6-s-Loop (Mono, 96 kbit/s, ~359 KB), mit `dev/make-loop.mjs` aus einer externen Aufnahme geschnitten (Original git-ignoriert unter `dev/input/quelle.wav`). Quelle und Lizenznachweis hier ergänzen, falls die Aufnahme eine Attribution verlangt.
-- **Shh** und **Weißes Rauschen:** Platzhalter, deren MP3s synthetisch erzeugt wurden (gefiltertes Rauschen, ca. 30 s Schleifen, ~96 kbit/s mono, ~350 KB).
+- **Shh:** 4,9-s-Loop (Mono, 96 kbit/s, ~59 KB), mit `dev/make-loop.mjs` aus `dev/input/pispis.wav` geschnitten – die natürliche Pause zwischen den „pış pış“-Lauten ist Teil des Loops. Quelle/Lizenz hier ergänzen, falls die Aufnahme eine Attribution verlangt.
+- **Weißes Rauschen:** Platzhalter, synthetisch erzeugt (gefiltertes Rauschen, ca. 30 s Schleife, ~96 kbit/s mono, ~350 KB).
 - **Karten-Illustrationen und App-Icon** (Mondsichel + „ZH“-Monogramm) sind eigene SVG-Zeichnungen.
 
 Ersetze oder lösche die Demo-Titel einfach, sobald du eigene Aufnahmen hast – achte bei fremden Aufnahmen auf eine passende Lizenz (z. B. CC0/public domain), weil das Repository öffentlich ist.

@@ -111,6 +111,28 @@
     persist: 'unknown', // 'persisted' | 'best-effort' | 'unsupported' | 'unknown'
   };
 
+  // Wiedergabe-Engine: Web Audio (sample-genaues, lückenloses Looping) auf
+  // Android & Desktop. Auf iOS bleibt das <audio>-Element, weil Web Audio dort
+  // beim Sperren des Bildschirms pausiert werden kann.
+  const IS_IOS =
+    /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const USE_WEBAUDIO = !IS_IOS && !!(window.AudioContext || window.webkitAudioContext);
+  const DECODED_CACHE_MAX = 3; // höchstens so viele dekodierte Titel im RAM halten
+
+  // Web-Audio-Zustand (nur aktiv, wenn USE_WEBAUDIO true ist)
+  const audioState = {
+    ctx: null,
+    gain: null,
+    source: null,
+    buffer: null,
+    trackId: null,
+    pausedAt: 0, // Position im Puffer (Sekunden), wenn pausiert
+    startOffset: 0, // Offset (Sekunden), an dem der aktuelle Source-Node startete
+    startCtxTime: 0, // audioState.ctx.currentTime beim Start des Source-Node
+    decoded: new Map(), // track.id -> AudioBuffer (LRU)
+  };
+
   // ---------------------------------------------------------------------------
   // DOM-Referenzen
   // ---------------------------------------------------------------------------
@@ -585,12 +607,19 @@
 
   function selectTrack(track) {
     if (state.status === 'playing' || state.status === 'loading') freezeTimerCountdown();
-    state.status = 'loading';
-    state.activeAttempt = 0;
-    audio.pause(); // 'pause'-Handler ignoriert das, weil status !== 'playing'
     releaseWakeLock();
     state.activeId = track.id;
     store.set(LS.track, track.id);
+
+    if (USE_WEBAUDIO) {
+      webStopSource();
+      startWebTrack(track, 0);
+      return;
+    }
+
+    state.status = 'loading';
+    state.activeAttempt = 0;
+    audio.pause(); // 'pause'-Handler ignoriert das, weil status !== 'playing'
     prepareSource(track);
     updateUI();
     startPlayback(track);
@@ -675,6 +704,14 @@
   function playActive() {
     const track = getTrack(state.activeId);
     if (!track || state.status === 'playing' || state.status === 'loading') return;
+
+    if (USE_WEBAUDIO) {
+      ensureAudioGraph();
+      const offset = audioState.trackId === track.id ? audioState.pausedAt : 0;
+      startWebTrack(track, offset);
+      return;
+    }
+
     if (state.loadedTrackId !== track.id) prepareSource(track);
     if (audio.ended) {
       try {
@@ -688,6 +725,19 @@
 
   function pausePlayback() {
     if (!state.activeId) return;
+
+    if (USE_WEBAUDIO) {
+      if (state.status === 'playing') audioState.pausedAt = webPosition();
+      state.activeAttempt = 0;
+      webStopSource();
+      state.status = 'paused';
+      resetTimerState();
+      releaseWakeLock();
+      updateMediaSession();
+      updateUI();
+      return;
+    }
+
     state.status = 'paused';
     state.activeAttempt = 0;
     audio.pause();
@@ -699,6 +749,7 @@
 
   function togglePlay() {
     if (!state.activeId) return;
+    if (USE_WEBAUDIO) ensureAudioGraph();
     if (state.status === 'playing' || state.status === 'loading') {
       pausePlayback();
     } else {
@@ -771,11 +822,265 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Web-Audio-Wiedergabe: sample-genaues, lückenloses Looping (Android/Desktop)
+  //
+  // Der MP3-Puffer wird einmal dekodiert und als AudioBufferSourceNode mit
+  // loop = true abgespielt. Der Loop-Punkt liegt damit exakt auf Sample-Ebene –
+  // anders als beim <audio loop>-Element, das bei MP3 am Dateiende kurz
+  // verstummt (Encoder-Padding / Neu-Suche auf Position 0).
+  // ---------------------------------------------------------------------------
+  function ensureAudioGraph() {
+    if (audioState.ctx && audioState.gain) return audioState.ctx;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try {
+      const ctx = new Ctx();
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(ctx.destination);
+      ctx.addEventListener('statechange', onAudioContextStateChange);
+      audioState.ctx = ctx;
+      audioState.gain = gain;
+      return ctx;
+    } catch {
+      audioState.ctx = null;
+      audioState.gain = null;
+      return null;
+    }
+  }
+
+  function onAudioContextStateChange() {
+    const ctx = audioState.ctx;
+    if (!ctx) return;
+    // Vom System unterbrochen (Anruf, Audio-Fokus verloren): wie manuellen
+    // Stopp behandeln, damit UI und Timer nicht auseinanderlaufen.
+    if (state.status === 'playing' && ctx.state !== 'running') {
+      audioState.pausedAt = webPosition();
+      state.activeAttempt = 0;
+      webStopSource();
+      state.status = 'paused';
+      resetTimerState();
+      releaseWakeLock();
+      updateMediaSession();
+      updateUI();
+    }
+  }
+
+  function webPosition() {
+    const { ctx, buffer, source, startOffset, startCtxTime } = audioState;
+    if (!ctx || !buffer) return 0;
+    const duration = buffer.duration;
+    if (!duration) return 0;
+    if (state.status === 'playing' && source) {
+      const position = startOffset + Math.max(0, ctx.currentTime - startCtxTime);
+      return position % duration;
+    }
+    return ((audioState.pausedAt % duration) + duration) % duration;
+  }
+
+  function webStopSource() {
+    const source = audioState.source;
+    audioState.source = null;
+    if (!source) return;
+    source.onended = null;
+    try {
+      source.stop();
+    } catch {
+      /* Source war nie gestartet oder ist schon beendet */
+    }
+    try {
+      source.disconnect();
+    } catch {
+      /* egal */
+    }
+  }
+
+  function webStartSource(offset) {
+    const { ctx, gain, buffer } = audioState;
+    const duration = buffer.duration;
+    let startAt = Number.isFinite(offset) ? offset : 0;
+    if (startAt < 0 || startAt >= duration) startAt = 0;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = state.loop; // nahtlos über das Dateiende hinweg
+    source.connect(gain);
+    source.onended = () => {
+      if (audioState.source !== source) return;
+      audioState.source = null;
+      handleWebEnded();
+    };
+    audioState.source = source;
+    audioState.startOffset = startAt;
+    audioState.startCtxTime = ctx.currentTime;
+    source.start(0, startAt);
+  }
+
+  function handleWebEnded() {
+    // Nur erreicht, wenn Loop aus ist und der Puffer zu Ende gelaufen ist.
+    audioState.pausedAt = 0;
+    state.status = 'paused';
+    state.activeAttempt = 0;
+    resetTimerState();
+    releaseWakeLock();
+    updateMediaSession();
+    updateUI();
+    if (!state.loop) toast('Titel beendet – Loop ist aus.');
+  }
+
+  function rememberDecoded(id, buffer) {
+    audioState.decoded.delete(id);
+    audioState.decoded.set(id, buffer);
+    while (audioState.decoded.size > DECODED_CACHE_MAX) {
+      audioState.decoded.delete(audioState.decoded.keys().next().value);
+    }
+  }
+
+  async function readCachedAudio(track) {
+    if (!('caches' in window)) return null;
+    try {
+      const cache = await caches.open(AUDIO_CACHE);
+      const response = await cache.match(trackUrl(track, 'file'));
+      if (!response) return null;
+      return await response.arrayBuffer();
+    } catch {
+      return null;
+    }
+  }
+
+  async function fetchAudioData(track) {
+    try {
+      const response = await fetch(trackUrl(track, 'file'));
+      if (!response.ok) return null;
+      return await response.arrayBuffer();
+    } catch {
+      return null;
+    }
+  }
+
+  function decodeAudio(ctx, arrayBuffer) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const done = (buffer) => {
+        if (settled) return;
+        settled = true;
+        if (buffer && buffer.length) resolve(buffer);
+        else reject(new Error('decode'));
+      };
+      const failed = (error) => {
+        if (settled) return;
+        settled = true;
+        reject(error || new Error('decode'));
+      };
+      try {
+        const maybe = ctx.decodeAudioData(arrayBuffer, done, failed);
+        if (maybe && typeof maybe.then === 'function') maybe.then(done, failed);
+      } catch (error) {
+        failed(error);
+      }
+    });
+  }
+
+  function failWebPlayback(message) {
+    webStopSource();
+    audioState.trackId = null;
+    audioState.buffer = null;
+    audioState.pausedAt = 0;
+    state.activeAttempt = 0;
+    state.status = state.activeId ? 'paused' : 'idle';
+    resetTimerState();
+    releaseWakeLock();
+    updateMediaSession();
+    updateUI();
+    if (message) toast(message);
+  }
+
+  async function startWebTrack(track, offset = 0) {
+    const ctx = ensureAudioGraph();
+    if (!ctx) {
+      failWebPlayback('Audio wird von diesem Browser nicht unterstützt.');
+      return;
+    }
+    const attempt = ++state.activeAttempt;
+    state.status = 'loading';
+    updateUI();
+
+    // AudioContext ggf. wieder aufnehmen (Autoplay-Policy / System-Pause)
+    if (ctx.state !== 'running') {
+      try {
+        await ctx.resume();
+      } catch {
+        /* unten wird es noch einmal versucht */
+      }
+      if (attempt !== state.activeAttempt) return;
+    }
+
+    let buffer = audioState.decoded.get(track.id) || null;
+    if (buffer) {
+      // LRU auffrischen, damit der laufende Titel nicht verdrängt wird
+      audioState.decoded.delete(track.id);
+      audioState.decoded.set(track.id, buffer);
+    } else {
+      // Erst die komplette Datei in den Cache holen (offlinefähig), dann dekodieren.
+      const cached = await ensureCached(track);
+      if (attempt !== state.activeAttempt) return;
+      let data = null;
+      if (cached) {
+        data = await readCachedAudio(track);
+      } else if (navigator.onLine !== false) {
+        // Kein Cache Storage (z. B. unsicherer LAN-Kontext): direkt laden
+        data = await fetchAudioData(track);
+      }
+      if (attempt !== state.activeAttempt) return;
+      if (!data) {
+        failWebPlayback(
+          navigator.onLine === false
+            ? 'Offline – dieser Titel ist nicht offline gespeichert.'
+            : 'Titel konnte nicht geladen werden.'
+        );
+        return;
+      }
+      try {
+        buffer = await decodeAudio(ctx, data);
+      } catch {
+        failWebPlayback('Titel konnte nicht geladen werden (Audioformat?).');
+        return;
+      }
+      rememberDecoded(track.id, buffer);
+    }
+
+    if (attempt !== state.activeAttempt || state.activeId !== track.id) return;
+    if (ctx.state !== 'running') {
+      try {
+        await ctx.resume();
+      } catch {
+        /* egal */
+      }
+      if (attempt !== state.activeAttempt) return;
+    }
+
+    webStopSource();
+    audioState.trackId = track.id;
+    audioState.buffer = buffer;
+    audioState.pausedAt = offset;
+    applyVolumeNow();
+    webStartSource(offset);
+    state.status = 'playing';
+    resumeTimerCountdown();
+    acquireWakeLock();
+    updateMediaSession();
+    updateUI();
+  }
+
+  // ---------------------------------------------------------------------------
   // Loop, Lautstärke, Sleep-Timer
   // ---------------------------------------------------------------------------
   function toggleLoop() {
     state.loop = !state.loop;
-    audio.loop = state.loop;
+    if (USE_WEBAUDIO) {
+      if (audioState.source) audioState.source.loop = state.loop;
+    } else {
+      audio.loop = state.loop;
+    }
     store.set(LS.loop, state.loop ? '1' : '0');
     updateLoopUi();
     toast(state.loop ? 'Loop an – Titel wiederholt sich endlos.' : 'Loop aus – Titel läuft einmal und stoppt dann.');
@@ -815,12 +1120,50 @@
     return clamp01(remaining / FADE_MS);
   }
 
+  function effectiveVolume() {
+    return clamp01((state.muted ? 0 : state.volume) * sleepFactor());
+  }
+
   function applyVolume() {
-    const effective = clamp01((state.muted ? 0 : state.volume) * sleepFactor());
+    const effective = effectiveVolume();
+    if (USE_WEBAUDIO) {
+      const ctx = audioState.ctx;
+      const gain = audioState.gain;
+      if (!ctx || !gain) return;
+      try {
+        // kurze Glättung (~20 ms) gegen hörbare Lautstärke-Sprünge
+        gain.gain.setTargetAtTime(effective, ctx.currentTime, 0.02);
+      } catch {
+        try {
+          gain.gain.value = effective;
+        } catch {
+          /* egal */
+        }
+      }
+      return;
+    }
     try {
       if (Math.abs(audio.volume - effective) > 0.0005) audio.volume = effective;
     } catch {
       /* Lautstärke nicht setzbar */
+    }
+  }
+
+  // Sofortiger Sollwert (ohne Einschwingen) – direkt vor dem Start eines Titels
+  function applyVolumeNow() {
+    const effective = effectiveVolume();
+    const ctx = audioState.ctx;
+    const gain = audioState.gain;
+    if (!ctx || !gain) return;
+    try {
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.setValueAtTime(effective, ctx.currentTime);
+    } catch {
+      try {
+        gain.gain.value = effective;
+      } catch {
+        /* egal */
+      }
     }
   }
 
@@ -876,11 +1219,16 @@
   function finishTimer() {
     state.status = 'paused';
     state.activeAttempt = 0;
-    audio.pause();
-    try {
-      audio.currentTime = 0;
-    } catch {
-      /* egal */
+    if (USE_WEBAUDIO) {
+      webStopSource();
+      audioState.pausedAt = 0;
+    } else {
+      audio.pause();
+      try {
+        audio.currentTime = 0;
+      } catch {
+        /* egal */
+      }
     }
     resetTimerState();
     releaseWakeLock();
@@ -1102,10 +1450,15 @@
     safe('stop', () => {
       if (!state.activeId) return;
       if (state.status === 'playing' || state.status === 'loading') pausePlayback();
-      try {
-        audio.currentTime = 0;
-      } catch {
-        /* egal */
+      if (USE_WEBAUDIO) {
+        audioState.pausedAt = 0;
+        updateMediaSession();
+      } else {
+        try {
+          audio.currentTime = 0;
+        } catch {
+          /* egal */
+        }
       }
     });
   }
@@ -1129,6 +1482,20 @@
         });
       }
       navigator.mediaSession.playbackState = state.status === 'playing' ? 'playing' : 'paused';
+      if (USE_WEBAUDIO && audioState.buffer && audioState.trackId === state.activeId) {
+        const duration = audioState.buffer.duration;
+        if (duration > 0 && typeof navigator.mediaSession.setPositionState === 'function') {
+          try {
+            navigator.mediaSession.setPositionState({
+              duration,
+              playbackRate: 1,
+              position: Math.min(duration, Math.max(0, webPosition())),
+            });
+          } catch {
+            /* Positionsanzeige ist optional */
+          }
+        }
+      }
     } catch {
       /* Media Session nicht vollständig verfügbar */
     }

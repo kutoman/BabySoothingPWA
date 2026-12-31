@@ -135,7 +135,8 @@ Prüft u. a.:
 - ob alle Pflichtdateien vorhanden sind,
 - ob `tracks.json` gültig ist, IDs eindeutig sind und alle `file`-/`image`-Pfade existieren (mit Größenwarnung bei großen MP3s und Hinweis, wenn kein `image` gesetzt ist),
 - ob alle `SHELL_ASSETS` in `sw.js` existieren und die Cache-Namen (`AUDIO_CACHE`, `IMAGE_CACHE`, `DATA_CACHE`) in `sw.js` und `app.js` übereinstimmen,
-- ob die Manifest-Icons existieren und ihre PNG-Maße zu den Angaben passen.
+- ob die Manifest-Icons existieren und ihre PNG-Maße zu den Angaben passen,
+- ob das Versionslabel im Header (`#appVersion` in `index.html`) zu `VERSION` in `sw.js` passt.
 
 Exit-Code `0` = in Ordnung, `1` = mindestens ein Fehler. Besonders praktisch, nachdem du neue Titel eingetragen hast.
 

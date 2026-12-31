@@ -12,7 +12,7 @@
  * (z. B. auf 'shush-audio-v2'), damit alte Offline-Kopien verworfen werden.
  */
 
-const VERSION = 'v2';
+const VERSION = 'v5';
 const SHELL_CACHE = `shush-shell-${VERSION}`;
 const AUDIO_CACHE = 'shush-audio-v2';
 const IMAGE_CACHE = 'shush-images-v1';
